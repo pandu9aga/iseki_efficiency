@@ -29,21 +29,6 @@ class AdminReportController extends Controller
         }
 
         $isMonthFilter = $request->filled('month');
-        $areas = Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")
-                     ->whereNot('Name_Area', 'LIKE', 'MARSHALLING %')
-                     ->get();
-
-        $allAreas = Area::all();
-        $baseAreas = $areas->keyBy('Name_Area');
-        $marshallingMap = [];
-        foreach ($allAreas as $a) {
-            if (str_starts_with($a->Name_Area, 'MARSHALLING ')) {
-                $baseName = str_replace('MARSHALLING ', '', $a->Name_Area);
-                if (isset($baseAreas[$baseName])) {
-                    $marshallingMap[$a->Id_Area] = $baseAreas[$baseName]->Id_Area;
-                }
-            }
-        }
 
         if ($isMonthFilter) {
             $monthParsed = Carbon::parse($request->month . '-01');
@@ -72,6 +57,7 @@ class AdminReportController extends Controller
             $currentTotalHours = 0;
             $activeMembers = collect();
             $activeMembersByArea = [];
+            $areas = Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")->get();
 
         } else {
             $date = $request->filled('date')
@@ -102,14 +88,11 @@ class AdminReportController extends Controller
                 ->unique();
             $activeMembers = Member::whereIn('nik', $dailyJobNiks)->get();
 
+            $areas = Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")->get();
             $activeMembersByArea = [];
             foreach ($areas as $area) {
-                $areaIdsToQuery = [$area->Id_Area];
-                foreach ($marshallingMap as $mId => $bId) {
-                    if ($bId == $area->Id_Area) $areaIdsToQuery[] = $mId;
-                }
                 $nks = DailyJob::where('Production_Date_Plan', $productionDateYmd)
-                    ->whereIn('Id_Area', $areaIdsToQuery)
+                    ->where('Id_Area', $area->Id_Area)
                     ->pluck('Nik_Daily_Job')
                     ->unique();
                 $members = Member::whereIn('nik', $nks)->get();
@@ -121,44 +104,6 @@ class AdminReportController extends Controller
                 ->orderBy('Time_Scan', 'desc')
                 ->get();
         }
-
-        // --- MAP MARSHALLING TO BASE AREA ---
-        foreach ($scans as $scan) {
-            if (isset($marshallingMap[$scan->Id_Area])) {
-                $scan->Id_Area = $marshallingMap[$scan->Id_Area];
-            }
-        }
-        foreach ($costs as $cost) {
-            if (isset($marshallingMap[$cost->Id_Area])) {
-                $cost->Id_Area = $marshallingMap[$cost->Id_Area];
-            }
-        }
-        foreach ($powers as $power) {
-            if (isset($marshallingMap[$power->Id_Area])) {
-                $power->Id_Area = $marshallingMap[$power->Id_Area];
-            }
-        }
-        foreach ($penanganans as $penanganan) {
-            if (isset($marshallingMap[$penanganan->Id_Area])) {
-                $penanganan->Id_Area = $marshallingMap[$penanganan->Id_Area];
-            }
-        }
-        $areaReports = $areaReports->groupBy(function($item) use ($marshallingMap) {
-            return $marshallingMap[$item->Id_Area] ?? $item->Id_Area;
-        })->map(function($group) {
-            $first = $group->first();
-            $first->Total_Hours_Report = $group->sum('Total_Hours_Report');
-            $first->Total_Member_Report = $group->sum('Total_Member_Report');
-            return $first;
-        })->values();
-
-        $newMembersPerArea = collect();
-        foreach ($currentMembersPerArea as $id => $val) {
-            $mappedId = $marshallingMap[$id] ?? $id;
-            $newMembersPerArea[$mappedId] = ($newMembersPerArea[$mappedId] ?? 0) + $val;
-        }
-        $currentMembersPerArea = $newMembersPerArea;
-        // ------------------------------------
 
         // 🔥 Ambil NIK pengganti unik
         $nikReplaces = $scans->pluck('Nik_Replace')->filter()->unique()->values();

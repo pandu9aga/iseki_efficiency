@@ -511,9 +511,7 @@ class AdminController extends Controller
         $filter = $this->resolveDateFilter($request);
         extract($filter); // startDate, endDate, dateString, isToday, filterMode, isRangeFilter, isMonthFilter
 
-        $areas  = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")
-                     ->whereNot('Name_Area', 'LIKE', 'MARSHALLING %')
-                     ->get();
+        $areas  = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")->get();
         $areaId = $request->query('area');
 
         ['scanQuery' => $scanQuery, 'costQuery' => $costQuery, 'powerQuery' => $powerQuery, 'penanganansQuery' => $penanganansQuery]
@@ -523,19 +521,10 @@ class AdminController extends Controller
         $powerQuery->with('member');
 
         if ($areaId) {
-            $allAreas = \App\Models\Area::all();
-            $baseArea = $areas->firstWhere('Id_Area', $areaId);
-            $areaIds = [$areaId];
-            if ($baseArea) {
-                $marshall = $allAreas->firstWhere('Name_Area', 'MARSHALLING ' . $baseArea->Name_Area);
-                if ($marshall) {
-                    $areaIds[] = $marshall->Id_Area;
-                }
-            }
-            $scanQuery->whereIn('Id_Area', $areaIds);
-            $costQuery->whereIn('Id_Area', $areaIds);
-            $powerQuery->whereIn('Id_Area', $areaIds);
-            $penanganansQuery->whereIn('Id_Area', $areaIds);
+            $scanQuery->where('Id_Area', $areaId);
+            $costQuery->where('Id_Area', $areaId);
+            $powerQuery->where('Id_Area', $areaId);
+            $penanganansQuery->where('Id_Area', $areaId);
         }
 
         $scans       = $scanQuery->get();
@@ -611,27 +600,19 @@ class AdminController extends Controller
         $filter = $this->resolveDateFilter($request);
         extract($filter);
 
-        $areas    = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")
-                     ->whereNot('Name_Area', 'LIKE', 'MARSHALLING %')
-                     ->get();
+        $areas    = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")->get();
         $areaData = [];
 
         foreach ($areas as $area) {
             $areaId = $area->Id_Area;
-            
-            $marshallArea = \App\Models\Area::where('Name_Area', 'MARSHALLING ' . $area->Name_Area)->first();
-            $areaIds = [$areaId];
-            if ($marshallArea) {
-                $areaIds[] = $marshallArea->Id_Area;
-            }
 
             ['scanQuery' => $sq, 'costQuery' => $cq, 'powerQuery' => $pq, 'penanganansQuery' => $penq]
                 = $this->buildDateQueries($isRangeFilter, $isMonthFilter, $startDate, $endDate, $dateString);
 
-            $scans       = $sq->with('tractor')->whereIn('Id_Area', $areaIds)->get();
-            $costs       = $cq->whereIn('Id_Area', $areaIds)->get();
-            $powers      = $pq->with('member')->whereIn('Id_Area', $areaIds)->get();
-            $penanganans = $penq->whereIn('Id_Area', $areaIds)->get();
+            $scans       = $sq->with('tractor')->where('Id_Area', $areaId)->get();
+            $costs       = $cq->where('Id_Area', $areaId)->get();
+            $powers      = $pq->with('member')->where('Id_Area', $areaId)->get();
+            $penanganans = $penq->where('Id_Area', $areaId)->get();
 
             if ($isRangeFilter || $isMonthFilter) {
                 ['reportMembers' => $reportMembers, 'memberHours' => $memberHours]
@@ -731,9 +712,7 @@ class AdminController extends Controller
 
         $areaId = $request->query('area');
         $area   = $areaId ? \App\Models\Area::find($areaId) : null;
-        $areas  = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")
-                     ->whereNot('Name_Area', 'LIKE', 'MARSHALLING %')
-                     ->get();
+        $areas  = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")->get();
 
         ['scanQuery' => $scanQuery, 'costQuery' => $costQuery, 'powerQuery' => $powerQuery, 'penanganansQuery' => $penanganansQuery]
             = $this->buildDateQueries($isRangeFilter, $isMonthFilter, $startDate, $endDate, $dateString);
@@ -742,19 +721,10 @@ class AdminController extends Controller
         $powerQuery->with('member');
 
         if ($areaId) {
-            $allAreas = \App\Models\Area::all();
-            $baseArea = $areas->firstWhere('Id_Area', $areaId);
-            $areaIds = [$areaId];
-            if ($baseArea) {
-                $marshall = $allAreas->firstWhere('Name_Area', 'MARSHALLING ' . $baseArea->Name_Area);
-                if ($marshall) {
-                    $areaIds[] = $marshall->Id_Area;
-                }
-            }
-            $scanQuery->whereIn('Id_Area', $areaIds);
-            $costQuery->whereIn('Id_Area', $areaIds);
-            $powerQuery->whereIn('Id_Area', $areaIds);
-            $penanganansQuery->whereIn('Id_Area', $areaIds);
+            $scanQuery->where('Id_Area', $areaId);
+            $costQuery->where('Id_Area', $areaId);
+            $powerQuery->where('Id_Area', $areaId);
+            $penanganansQuery->where('Id_Area', $areaId);
         }
 
         $scans       = $scanQuery->get();
@@ -886,9 +856,7 @@ class AdminController extends Controller
 
         $areaId = $request->query('area');
         $area   = $areaId ? \App\Models\Area::find($areaId) : null;
-        $areas  = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")
-                     ->whereNot('Name_Area', 'LIKE', 'MARSHALLING %')
-                     ->get();
+        $areas  = \App\Models\Area::orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")->get();
 
         $totalWorkDays = \App\Models\SpecialDate::countWorkdays(
             $startDate->format('Y-m-d'),
@@ -908,19 +876,10 @@ class AdminController extends Controller
         $penanganansQuery = Penanganan::whereDate('Start_Penanganan', '>=', $startStr)->whereDate('Start_Penanganan', '<=', $endStr);
 
         if ($areaId) {
-            $allAreas = \App\Models\Area::all();
-            $baseArea = $areas->firstWhere('Id_Area', $areaId);
-            $areaIds = [$areaId];
-            if ($baseArea) {
-                $marshall = $allAreas->firstWhere('Name_Area', 'MARSHALLING ' . $baseArea->Name_Area);
-                if ($marshall) {
-                    $areaIds[] = $marshall->Id_Area;
-                }
-            }
-            $scanQuery->whereIn('Id_Area', $areaIds);
-            $costQuery->whereIn('Id_Area', $areaIds);
-            $powerQuery->whereIn('Id_Area', $areaIds);
-            $penanganansQuery->whereIn('Id_Area', $areaIds);
+            $scanQuery->where('Id_Area', $areaId);
+            $costQuery->where('Id_Area', $areaId);
+            $powerQuery->where('Id_Area', $areaId);
+            $penanganansQuery->where('Id_Area', $areaId);
         }
 
         $scans       = $scanQuery->get();

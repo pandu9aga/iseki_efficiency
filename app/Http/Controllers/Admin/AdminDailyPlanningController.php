@@ -33,9 +33,7 @@ class AdminDailyPlanningController extends Controller
             $activeAreaId = session('active_area_id');
         }
 
-        $areas = Area::whereNot('Name_Area', 'LIKE', 'MARSHALLING %')
-                     ->orderByRaw("FIELD(Name_Area, 'TRANSMISI', 'SUB ENGINE', 'LINE A', 'LINE B', 'SUB ASSY', 'MAIN LINE', 'INSPEKSI', 'MOWER')")
-                     ->with('jobMembers')->get();
+        $areas = Area::with('jobMembers')->get();
         $allMembers = Member::all();
 
         // 🔥 Cari berdasarkan format YYYYMMDD

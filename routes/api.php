@@ -10,5 +10,3 @@ Route::get('/user', function (Request $request) {
 Route::get('/members', function () {
     return \App\Models\Member::all();
 });
-
-Route::post('/marshalling-scan', [\App\Http\Controllers\Api\ScanApiController::class, 'storeMarshallingScan']);
