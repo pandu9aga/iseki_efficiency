@@ -71,12 +71,30 @@
 <body>
 
     <div class="fullscreen-container">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-            <h4>Dashboard Fullscreen — {{ $dateString }} <span id="liveClock" data-istoday="{{ $isToday ? 'true' : 'false' }}"></span></h4>
-            @if ($isToday)
-            <span class="badge bg-info">Real-time</span>
-            @endif
-            <a href="{{ route('admins.dashboard') }}" class="btn btn-sm btn-outline-secondary">Exit</a>
+        @php
+            $currentDateVal = strlen($dateString) === 10 ? $dateString : \Carbon\Carbon::today()->format('Y-m-d');
+            $prevDateVal = \Carbon\Carbon::parse($currentDateVal)->subDay()->format('Y-m-d');
+            $nextDateVal = \Carbon\Carbon::parse($currentDateVal)->addDay()->format('Y-m-d');
+        @endphp
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2">
+                <h4 class="mb-0">Dashboard Fullscreen — {{ $dateString }} <span id="liveClock" data-istoday="{{ $isToday ? 'true' : 'false' }}"></span></h4>
+                @if ($isToday)
+                <span class="badge bg-info">Real-time</span>
+                @endif
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <form method="GET" action="{{ url()->current() }}" class="d-flex align-items-center gap-1 mb-0">
+                    <a href="{{ url()->current() }}?date={{ $prevDateVal }}" class="btn btn-sm btn-outline-primary" title="Hari Sebelumnya">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <input type="date" name="date" value="{{ $currentDateVal }}" class="form-control form-control-sm" style="width: auto;" onchange="this.form.submit()">
+                    <a href="{{ url()->current() }}?date={{ $nextDateVal }}" class="btn btn-sm btn-outline-primary" title="Hari Berikutnya">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </form>
+                <a href="{{ route('admins.dashboard') }}" class="btn btn-sm btn-outline-secondary">Exit</a>
+            </div>
         </div>
 
         <div class="row" id="areasContainer">
